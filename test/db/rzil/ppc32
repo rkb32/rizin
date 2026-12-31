@@ -512,3 +512,33 @@ r5 = 0x80
  r7: 0xaa54c400
 EOF
 RUN
+
+NAME=Shift right word immediate
+FILE=malloc://256
+CMDS=<<EOF
+e asm.arch=ppc
+e asm.bits=32
+e cfg.bigendian=true
+wx 5463f87e5484ba7e54a50ffe @ 0
+pi 3 @ 0
+aezi
+aezv r3 0xffffffff
+aezv r4 0x76ac0000
+aezv r5 0x80000000
+aezs 3
+aezv r3
+aezv r4
+aezv r5
+EOF
+EXPECT=<<EOF
+srwi r3, r3, 1
+srwi r4, r4, 9
+srwi r5, r5, 0x1f
+r3 = 0xffffffff
+r4 = 0x76ac0000
+r5 = 0x80000000
+ r3: 0x7fffffff
+ r4: 0x003b5600
+ r5: 0x00000001
+EOF
+RUN
