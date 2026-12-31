@@ -2571,13 +2571,38 @@ static RzILOpEffect *mips_il_drotr32(const csh *handle, const cs_insn *insn, con
 	return SETG(rd, rotr);
 }
 
+/**
+ * \brief Reads the shift amount of the variable shifts and rotates.
+ *
+ * Only the low 5 bits of the register are used, or the low 6 bits by the doubleword instructions.
+ *
+ * \param handle The capstone handle.
+ * \param insn The instruction.
+ * \param gprlen The size of the general purpose registers.
+ * \return The shift amount.
+ */
+static RzILOpPure *mips_variable_shift_amount(const csh *handle, const cs_insn *insn, const ut32 gprlen) {
+	ut32 mask = MIPS_WORD_SIZE - 1;
+	switch (insn->id) {
+	case MIPS_INS_DROTRV:
+	case MIPS_INS_DSLLV:
+	case MIPS_INS_DSRAV:
+	case MIPS_INS_DSRLV:
+		mask = MIPS_DWORD_SIZE - 1;
+		break;
+	default:
+		break;
+	}
+	return LOGAND(MIPS_REG(2), UN(gprlen, mask));
+}
+
 static RzILOpEffect *mips_il_rotrv(const csh *handle, const cs_insn *insn, const ut32 gprlen) {
 	// Rotate Word Right Variable
 	MIPS_CHECK_IF_TARGET_IS_ZERO_REG_AND_NOP();
 
 	const char *rd = REG(0);
 	RzILOpPure *rt = MIPS_REG(1);
-	RzILOpPure *rs = MIPS_REG(2);
+	RzILOpPure *rs = mips_variable_shift_amount(handle, insn, gprlen);
 	RzILOpPure *reglen = UN(gprlen, gprlen); // a number that contains its own size
 
 	RzILOpPure *left = SHIFTL0(DUP(rt), SUB(reglen, DUP(rs)));
@@ -2699,7 +2724,7 @@ static RzILOpEffect *mips_il_sllv(const csh *handle, const cs_insn *insn, const 
 
 	const char *rd = REG(0);
 	RzILOpPure *rt = MIPS_REG(1);
-	RzILOpPure *rs = MIPS_REG(2);
+	RzILOpPure *rs = mips_variable_shift_amount(handle, insn, gprlen);
 
 	return SETG(rd, SHIFTL0(rt, rs));
 }
@@ -2789,7 +2814,7 @@ static RzILOpEffect *mips_il_srav(const csh *handle, const cs_insn *insn, const 
 
 	const char *rd = REG(0);
 	RzILOpPure *rt = MIPS_REG(1);
-	RzILOpPure *sa = MIPS_REG(2);
+	RzILOpPure *sa = mips_variable_shift_amount(handle, insn, gprlen);
 
 	return SETG(rd, SHIFTRA(rt, sa));
 }
@@ -2827,7 +2852,7 @@ static RzILOpEffect *mips_il_srlv(const csh *handle, const cs_insn *insn, const 
 
 	const char *rd = REG(0);
 	RzILOpPure *rt = MIPS_REG(1);
-	RzILOpPure *sa = MIPS_REG(2);
+	RzILOpPure *sa = mips_variable_shift_amount(handle, insn, gprlen);
 
 	return SETG(rd, SHIFTR0(rt, sa));
 }
