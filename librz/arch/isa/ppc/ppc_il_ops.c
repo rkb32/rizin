@@ -1613,6 +1613,8 @@ static RzILOpEffect *shift_and_rotate(RZ_BORROW csh handle, RZ_BORROW cs_insn *i
 		id = PPC_INS_SLWI;
 	} else if (insn->alias_id == PPC_INS_ALIAS_SRWI) {
 		id = PPC_INS_SRWI;
+		// srwi rA, rS, n is rlwinm rA, rS, 32 - n, n, 31, so n is in MB, not in SH.
+		sH = mB;
 	} else if (insn->alias_id == PPC_INS_ALIAS_SLDI) {
 		id = PPC_INS_SLDI;
 	}
